@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kill Counter Pro</title>
+  <style>
+    :root{
+      --bg: rgba(8, 10, 18, 0.58);
+      --panel: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.14);
+      --text: #f7fbff;
+      --muted: rgba(255,255,255,0.72);
+      --accent: #7dd3fc;
+      --accent2: #a78bfa;
+      --danger: #fb7185;
+      --success: #4ade80;
+      --shadow: 0 18px 60px rgba(0,0,0,.38);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 20px;
+    }
+
+    .overlay {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 380px;
+      padding: 16px 18px;
+      border-radius: 24px;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(125,211,252,0.14), rgba(167,139,250,0.12)),
+        var(--bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      isolation: isolate;
+    }
+
+    .overlay::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 24px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(125,211,252,.7), rgba(167,139,250,.55), rgba(255,255,255,.2));
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+              mask-composite: exclude;
+      opacity: .85;
+      pointer-events: none;
+    }
+
+    .badge {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), rgba(255,255,255,0) 45%),
+        linear-gradient(135deg, rgba(125,211,252,.22), rgba(167,139,250,.18));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+    }
+
+    .badge svg {
+      width: 38px;
+      height: 38px;
+      filter: drop-shadow(0 0 18px rgba(125,211,252,.35));
+      opacity: .95;
+    }
+
+    .content {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .counter-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      position: relative;
+    }
+
+    .count {
+      font-size: 68px;
+      line-height: .9;
+      font-weight: 1000;
+      letter-spacing: -.04em;
+      text-shadow: 0 0 22px rgba(125,211,252,.18);
+      transform-origin: center;
+      min-width: 88px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .streak {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      width: fit-content;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+
+    .streak-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 12px rgba(74,222,128,.9);
+    }
+
+    .pulse {
+      animation: pulse .34s ease;
+    }
+
+    .flash {
+      animation: flash .55s ease;
+    }
+
+    .shake {
+      animation: shake .35s ease;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      38% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes flash {
+      0% { box-shadow: 0 18px 60px rgba(0,0,0,.38), 0 0 0 rgba(125,211,252,0); }
+      28% { box-shadow: 0 18px 60px rgba(0,0,0,.38), 0 0 38px rgba(125,211,252,.24); }
+      100% { box-shadow: 0 18px 60px rgba(0,0,0,.38), 0 0 0 rgba(125,211,252,0); }
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
+    }
+
+    .floating {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--success);
+      text-shadow: 0 0 18px rgba(74,222,128,.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .floating.show {
+      animation: floatUp .9s ease forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(-40%) scale(.8); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-145%) scale(1.15); }
+    }
+
+    .controls {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      opacity: .06;
+      transition: opacity .18s ease;
+      z-index: 50;
+    }
+
+    .controls:hover { opacity: 1; }
+
+    button {
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(14,18,28,.88);
+      color: white;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,.25);
+    }
+
+    button:hover { transform: translateY(-1px); }
+
+    .small {
+      font-size: 12px;
+      color: rgba(255,255,255,.55);
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(0,0,0,.3);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .hidden-ui .controls { display: none; }
+
+    .compact .overlay {
+      min-width: 300px;
+      padding: 13px 15px;
+      gap: 14px;
+      border-radius: 20px;
+    }
+
+    .compact .badge {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+    }
+
+    .compact .count { font-size: 56px; }
+    .compact .title { font-size: 13px; }
+    .compact .subtitle,
+    .compact .streak { font-size: 12px; }
+
+    .danger {
+      color: var(--danger);
+      text-shadow: 0 0 18px rgba(251,113,133,.28);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="">
+    <div class="overlay" id="overlay">
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.6 7.4L20 10L14.6 12.6L12 18L9.4 12.6L4 10L9.4 7.4L12 2Z" fill="url(#g1)"/>
+          <defs>
+            <linearGradient id="g1" x1="4" y1="2" x2="20" y2="18" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#7dd3fc"/>
+              <stop offset="1" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="content">
+        <div class="title" id="title">Kill Counter</div>
+        <div class="counter-row">
+          <div class="count" id="count">0</div>
+          <div class="subtitle" id="subtitle">Elims this match</div>
+          <div class="floating" id="floating">+1</div>
+        </div>
+        <div class="streak" id="streak">
+          <span class="streak-dot"></span>
+          <span id="streakText">Streak: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button onclick="addKill()">+1 Kill</button>
+      <button onclick="removeKill()">-1</button>
+      <button onclick="resetKills()">Reset</button>
+      <button onclick="toggleSound()">Ljud</button>
+      <span class="small">Hotkeys: ö +1 / ä -1 / ' reset / l ljud</span>
+    </div>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(location.search);
+
+    const settings = {
+      storageKey: qs.get("key") || "kill_counter_pro",
+      title: qs.get("title") || "Kill Counter",
+      subtitle: qs.get("subtitle") || "Elims this match",
+      start: parseInt(qs.get("start") || "0", 10),
+      compact: qs.get("compact") === "1",
+      hideUi: qs.get("controls") === "0",
+      sound: qs.get("sound") !== "0",
+    };
+
+    const root = document.getElementById("root");
+    const overlay = document.getElementById("overlay");
+    const countEl = document.getElementById("count");
+    const floatingEl = document.getElementById("floating");
+    const titleEl = document.getElementById("title");
+    const subtitleEl = document.getElementById("subtitle");
+    const streakTextEl = document.getElementById("streakText");
+
+    let state = loadState();
+
+    titleEl.textContent = settings.title;
+    subtitleEl.textContent = settings.subtitle;
+
+    if (settings.compact) root.classList.add("compact");
+    if (settings.hideUi) root.classList.add("hidden-ui");
+
+    render(false);
+
+    function defaultState() {
+      return {
+        kills: settings.start,
+        streak: 0,
+        soundEnabled: settings.sound
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(settings.storageKey);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          kills: Number.isFinite(parsed.kills) ? parsed.kills : settings.start,
+          streak: Number.isFinite(parsed.streak) ? parsed.streak : 0,
+          soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : settings.sound
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(settings.storageKey, JSON.stringify(state));
+    }
+
+    function render(animate = false, floatText = "") {
+      countEl.textContent = state.kills;
+      streakTextEl.textContent = "Streak: " + state.streak;
+      countEl.classList.toggle("danger", state.kills < 0);
+
+      if (animate) {
+        countEl.classList.remove("pulse");
+        overlay.classList.remove("flash");
+        void countEl.offsetWidth;
+        countEl.classList.add("pulse");
+        overlay.classList.add("flash");
+      }
+
+      if (floatText) {
+        floatingEl.textContent = floatText;
+        floatingEl.classList.remove("show");
+        void floatingEl.offsetWidth;
+        floatingEl.classList.add("show");
+      }
+
+      saveState();
+    }
+
+    function beep(freq = 880, duration = 0.08, type = "triangle", volume = 0.03) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start();
+
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration);
+      } catch {}
+    }
+
+    function comboSound() {
+      beep(760, 0.06, "triangle", 0.025);
+      setTimeout(() => beep(980, 0.09, "triangle", 0.03), 55);
+    }
+
+    function addKill(amount = 1) {
+      state.kills += amount;
+      state.streak += amount;
+      render(true, "+" + amount);
+      comboSound();
+    }
+
+    function removeKill(amount = 1) {
+      state.kills -= amount;
+      state.streak = Math.max(0, state.streak - amount);
+      render(true, "-" + amount);
+      overlay.classList.remove("shake");
+      void overlay.offsetWidth;
+      overlay.classList.add("shake");
+      beep(220, 0.08, "sawtooth", 0.02);
+    }
+
+    function resetKills() {
+      state.kills = 0;
+      state.streak = 0;
+      render(true, "Reset");
+      beep(420, 0.09, "square", 0.02);
+    }
+
+    function setKills(value) {
+      state.kills = Number(value) || 0;
+      state.streak = 0;
+      render(true, "=" + state.kills);
+      beep(620, 0.08, "triangle", 0.02);
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      floatingEl.textContent = state.soundEnabled ? "Ljud på" : "Ljud av";
+      floatingEl.classList.remove("show");
+      void floatingEl.offsetWidth;
+      floatingEl.classList.add("show");
+      if (state.soundEnabled) beep(660, 0.08, "triangle", 0.02);
+    }
+
+    function resetAllStorage() {
+      localStorage.removeItem(settings.storageKey);
+      state = defaultState();
+      render(false);
+    }
+
+    // Keyboard controls when browser source has focus
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (key === "k") addKill();
+      if (key === "j") removeKill();
+      if (key === "r") resetKills();
+      if (key === "m") toggleSound();
+    });
+
+    // URL actions
+    // ?action=add
+    // ?action=remove
+    // ?action=reset
+    // ?set=12
+    // ?title=Frags&subtitle=Ranked%20Game&compact=1&controls=0&sound=0
+    const action = qs.get("action");
+    const setValue = qs.get("set");
+
+    if (setValue !== null && !isNaN(Number(setValue))) {
+      setKills(Number(setValue));
+    } else if (action === "add") {
+      addKill();
+    } else if (action === "remove") {
+      removeKill();
+    } else if (action === "reset") {
+      resetKills();
+    } else if (action === "clearstorage") {
+      resetAllStorage();
+    }
+
+    // Expose for browser console / external scripts
+    window.addKill = addKill;
+    window.removeKill = removeKill;
+    window.resetKills = resetKills;
+    window.setKills = setKills;
+    window.toggleSound = toggleSound;
+
+    // Optional sync across duplicated browser sources
+    window.addEventListener("storage", (e) => {
+      if (e.key === settings.storageKey && e.newValue) {
+        state = loadState();
+        render(false);
+      }
+    });
+  </script>
+</body>
+</html>
